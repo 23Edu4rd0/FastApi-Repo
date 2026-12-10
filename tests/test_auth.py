@@ -1,10 +1,12 @@
 import pytest
 
-from app.core.security import get_password_hash
+from app.core.auth import get_password_hash
 from app.modules.user.model import User, UserRole
 
 
-async def create_user(session, *, username, email, password, role=UserRole.USER):
+async def create_user(
+    session, *, username, email, password, role=UserRole.USER
+):
     user = User(
         username=username,
         email=email,
@@ -21,22 +23,22 @@ async def create_user(session, *, username, email, password, role=UserRole.USER)
 async def test_token_success_and_failure(client, db_session):
     user = await create_user(
         db_session,
-        username="tokenuser",
-        email="token@example.com",
-        password="secret",
+        username='tokenuser',
+        email='token@example.com',
+        password='secret',
     )
 
     response = await client.post(
-        "/api/v1/auth/token",
-        data={"username": user.email, "password": "secret"},
+        '/api/v1/auth/token',
+        data={'username': user.email, 'password': 'secret'},
     )
     assert response.status_code == 200
     body = response.json()
-    assert body["token_type"] == "bearer"
-    assert body["access_token"]
+    assert body['token_type'] == 'bearer'
+    assert body['access_token']
 
     bad_response = await client.post(
-        "/api/v1/auth/token",
-        data={"username": user.email, "password": "wrong"},
+        '/api/v1/auth/token',
+        data={'username': user.email, 'password': 'wrong'},
     )
     assert bad_response.status_code == 401

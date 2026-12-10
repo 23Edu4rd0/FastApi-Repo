@@ -1,10 +1,12 @@
 import pytest
 
-from app.core.security import get_password_hash
+from app.core.auth import get_password_hash
 from app.modules.user.model import User, UserRole
 
 
-async def create_user(session, *, username, email, password, role=UserRole.USER):
+async def create_user(
+    session, *, username, email, password, role=UserRole.USER
+):
     user = User(
         username=username,
         email=email,
@@ -19,47 +21,47 @@ async def create_user(session, *, username, email, password, role=UserRole.USER)
 
 async def get_token(client, email, password):
     response = await client.post(
-        "/api/v1/auth/token",
-        data={"username": email, "password": password},
+        '/api/v1/auth/token',
+        data={'username': email, 'password': password},
     )
     assert response.status_code == 200
-    return response.json()["access_token"]
+    return response.json()['access_token']
 
 
 @pytest.mark.asyncio
 async def test_create_and_read_user(client):
     payload = {
-        "username": "alice",
-        "email": "alice@example.com",
-        "password": "secret",
-        "role": "user",
+        'username': 'alice',
+        'email': 'alice@example.com',
+        'password': 'secret',
+        'role': 'user',
     }
 
-    response = await client.post("/api/v1/users/", json=payload)
+    response = await client.post('/api/v1/users/', json=payload)
     assert response.status_code == 201
     body = response.json()
-    assert body["username"] == payload["username"]
-    assert body["email"] == payload["email"]
-    assert body["role"] == payload["role"]
+    assert body['username'] == payload['username']
+    assert body['email'] == payload['email']
+    assert body['role'] == payload['role']
 
-    user_id = body["id"]
-    get_response = await client.get(f"/api/v1/users/{user_id}")
+    user_id = body['id']
+    get_response = await client.get(f'/api/v1/users/{user_id}')
     assert get_response.status_code == 200
-    assert get_response.json()["id"] == user_id
+    assert get_response.json()['id'] == user_id
 
 
 @pytest.mark.asyncio
 async def test_create_user_conflict(client):
     payload = {
-        "username": "bob",
-        "email": "bob@example.com",
-        "password": "secret",
-        "role": "user",
+        'username': 'bob',
+        'email': 'bob@example.com',
+        'password': 'secret',
+        'role': 'user',
     }
-    response = await client.post("/api/v1/users/", json=payload)
+    response = await client.post('/api/v1/users/', json=payload)
     assert response.status_code == 201
 
-    conflict_response = await client.post("/api/v1/users/", json=payload)
+    conflict_response = await client.post('/api/v1/users/', json=payload)
     assert conflict_response.status_code == 409
 
 
@@ -67,31 +69,31 @@ async def test_create_user_conflict(client):
 async def test_update_user_self_only(client, db_session):
     user = await create_user(
         db_session,
-        username="self",
-        email="self@example.com",
-        password="secret",
+        username='self',
+        email='self@example.com',
+        password='secret',
     )
     other_user = await create_user(
         db_session,
-        username="other",
-        email="other@example.com",
-        password="secret",
+        username='other',
+        email='other@example.com',
+        password='secret',
     )
 
-    token = await get_token(client, user.email, "secret")
-    headers = {"Authorization": f"Bearer {token}"}
+    token = await get_token(client, user.email, 'secret')
+    headers = {'Authorization': f'Bearer {token}'}
 
     update_response = await client.patch(
-        f"/api/v1/users/{user.id}",
-        json={"username": "self-updated"},
+        f'/api/v1/users/{user.id}',
+        json={'username': 'self-updated'},
         headers=headers,
     )
     assert update_response.status_code == 200
-    assert update_response.json()["username"] == "self-updated"
+    assert update_response.json()['username'] == 'self-updated'
 
     forbidden_response = await client.patch(
-        f"/api/v1/users/{other_user.id}",
-        json={"username": "nope"},
+        f'/api/v1/users/{other_user.id}',
+        json={'username': 'nope'},
         headers=headers,
     )
     assert forbidden_response.status_code == 403
@@ -101,19 +103,19 @@ async def test_update_user_self_only(client, db_session):
 async def test_delete_user_self_only(client, db_session):
     user = await create_user(
         db_session,
-        username="delete",
-        email="delete@example.com",
-        password="secret",
+        username='delete',
+        email='delete@example.com',
+        password='secret',
     )
 
-    token = await get_token(client, user.email, "secret")
-    headers = {"Authorization": f"Bearer {token}"}
+    token = await get_token(client, user.email, 'secret')
+    headers = {'Authorization': f'Bearer {token}'}
 
     delete_response = await client.delete(
-        f"/api/v1/users/{user.id}",
+        f'/api/v1/users/{user.id}',
         headers=headers,
     )
     assert delete_response.status_code == 204
 
-    get_response = await client.get(f"/api/v1/users/{user.id}")
+    get_response = await client.get(f'/api/v1/users/{user.id}')
     assert get_response.status_code == 404
