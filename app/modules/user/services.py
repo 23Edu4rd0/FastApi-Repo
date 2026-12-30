@@ -9,7 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.settings import get_settings
 from app.core.auth import get_password_hash
 from app.modules.user.model import User, UserRole
-from app.api.v1.modules.user.schemas import (
+from app.modules.user.schemas import (
     AdminUserUpdate,
     UserCreate,
     UserUpdate,

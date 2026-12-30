@@ -1,14 +1,20 @@
 from http import HTTPStatus
 from uuid import UUID
 
-from fastapi import APIRouter, BackgroundTasks, HTTPException, Request
+from fastapi import (
+    APIRouter,
+    BackgroundTasks,
+    HTTPException,
+    Request,
+    Response,
+)
 
 from app.core.settings import get_settings
 from app.core.limiter import limiter
 from app.core.database import SessionDep
 from app.core.auth import CurrentAdmin, CurrentUser
 from app.core.mailer import send_mail
-from app.api.v1.modules.user.schemas import (
+from app.modules.user.schemas import (
     AdminUserUpdate,
     UserCreate,
     UserPublic,
@@ -51,6 +57,7 @@ async def read_me(current_user: CurrentUser):
 
 
 @router.patch('/me', response_model=UserPublic)
+@limiter.limit('60/minute')
 async def update_me(
     user_data: UserUpdate, session: SessionDep, current_user: CurrentUser
 ):
@@ -83,6 +90,7 @@ async def update_user(
 @limiter.limit('5/hour')
 async def request_email_change(
     request: Request,
+    response: Response,
     email_change: EmailChangeRequest,
     background_tasks: BackgroundTasks,
     current_user: CurrentUser,
@@ -110,6 +118,7 @@ async def request_email_change(
 
 
 @router.get('/confirm-email')
+@limiter.limit('10/minute')
 async def confirm_email(token: str, session: SessionDep):
     try:
         await confirm_email_change_service(session, token)

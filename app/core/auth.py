@@ -70,7 +70,7 @@ def create_access_token(user_id: UUID) -> str:
 
 async def get_current_user(
     session: AsyncSession = Depends(get_session),
-    acess_token: str = Depends(oauth2_scheme),
+    access_token: str = Depends(oauth2_scheme),
 ) -> User:
     credentials_exception = HTTPException(
         status_code=HTTPStatus.UNAUTHORIZED,
@@ -79,7 +79,7 @@ async def get_current_user(
     )
     try:
         token_payload = jwt.decode(
-            acess_token, settings.SECRET_KEY, algorithms=['HS256']
+            access_token, settings.SECRET_KEY, algorithms=['HS256']
         )
         user_id = UUID(token_payload['sub'])
     except jwt.InvalidTokenError, KeyError, ValueError:
